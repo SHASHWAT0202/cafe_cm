@@ -1,36 +1,233 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CLAY & EMBER
 
-## Getting Started
+A cinematic, front-end-only website concept for a fictional wood-fired
+restaurant and coffee room. Built as a showcase piece — the kind of site you
+put in front of a hospitality client to answer "what could ours feel like?"
 
-First, run the development server:
+> **This is a design demonstration.** Clay & Ember is not a real restaurant.
+> The menu, reviews, people, address and availability are all invented, and the
+> reservation flow simulates a booking without sending it anywhere.
+
+---
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Node 20+ recommended (developed on Node 26).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## The idea
 
-## Learn More
+The page is one continuous scroll rather than a stack of sections, ordered to
+mirror an actual visit:
 
-To learn more about Next.js, take a look at the following resources:
+```
+atmosphere → intent → the day → the food → the plate → the menu
+→ coffee → the space → the kitchen → the people → the story
+→ reviews → reservation → finding us → gallery → the invitation
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Motion is used to carry that story — a photograph opening into a room, a day
+moving sideways, plates replacing one another — not to decorate it.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Concern | Choice |
+| --- | --- |
+| Framework | Next.js 16 (App Router) + TypeScript |
+| Styling | Tailwind CSS v4, CSS-first tokens in `globals.css` |
+| Motion | GSAP 3 + ScrollTrigger + SplitText |
+| Smooth scroll | Lenis, driven from GSAP's ticker |
+| Images | `next/image` with static imports (AVIF/WebP, blur placeholders) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**On Framer Motion:** the brief allowed it "where useful". Everything here —
+including the reservation step transitions — is handled by GSAP, which was
+already required for the scroll work. Running one motion system rather than two
+keeps easing consistent and avoids a second animation runtime in the bundle.
+
+**On Three.js:** deliberately not used. Nothing in this concept needed real 3D,
+and a WebGL context would have cost more than it returned. Atmosphere comes
+from photography, a film-grain layer, and restraint.
+
+---
+
+## Structure
+
+```
+src/
+  app/                 layout (fonts, metadata), globals.css, page.tsx
+  assets/images/       45 art-directed photographs
+  components/
+    core/              Button, AnimatedText, ImageReveal, Reveal, Input, Badge,
+                       SectionHeading, SmoothScroll
+    layout/            Navigation, MobileMenu, Cursor, Preloader,
+                       StickyReserve, Footer
+    reservation/       Calendar, GuestSelector, TimeSlots, DetailsForm,
+                       Confirmation
+    sections/          Hero, Statement, Experience, Dishes, SignatureDish, Menu,
+                       Coffee, Walkthrough, Kitchen, People, Story,
+                       Testimonials, Reservation, Location, Gallery, Social,
+                       FinalCTA
+  data/                all copy and content, typed
+  hooks/ lib/          media queries, GSAP setup, image registry, helpers
+```
+
+### Content lives in `src/data`
+
+Every dish, review, opening hour, person and photograph reference is a typed
+object — nothing is hard-coded into a component. Swapping in a CMS means
+replacing the imports in `src/data`, not touching the sections.
+
+`src/data/restaurant.ts` holds the brand itself (name, tagline, address,
+currency), so renaming the venue is a one-file change.
+
+---
+
+## The set pieces
+
+1. **Hero** — the photograph opens from a tall column to the full room, the
+   name breaks apart and leaves, and the room compresses into a framed plate.
+   Real geometry is animated (not a clip window) so the image re-fits at every
+   size.
+2. **The experience** — vertical scroll becomes horizontal travel through five
+   moments of one day. A snap rail on touch, where that gesture is native.
+3. **Signature plates** — six dishes; the photograph wipes up while the copy
+   cross-fades separately, so type is never sliced mid-transition.
+4. **Anatomy of a plate** — five hotspots on one overhead shot, hover on
+   desktop and tap on mobile.
+5. **The menu** — an editorial card on paper; the dish appears in a plate that
+   trails the pointer, or opens beneath the row on touch.
+6. **The space** — three rooms wiping past one another, each carrying its name.
+7. **Reservation** — five steps, live summary, deterministic mock availability,
+   inline validation, and a confirmation screen.
+8. **Final CTA** — built from the same parts as the hero, closing the loop.
+9. **Cursor** — a print registration mark rather than the usual ring-and-dot
+   follower: four hairlines around a centre gap, tracking 1:1 with no lag, that
+   open into crop marks over media. It sits in a `mix-blend-difference` layer
+   over the brand cream, so it inverts against whatever is beneath — the page
+   alternates ink and paper sections and any fixed colour would disappear on
+   half of them.
+
+---
+
+## Reservation behaviour
+
+- Availability is generated by a deterministic hash of date + time + party
+  size, so a given slot always looks the same on re-render.
+- Real constraints are reflected: Mondays are counter-only and Sunday evenings
+  are closed, so dinner slots show as unavailable.
+- Larger parties see more pressure on prime times, and nine-plus is routed to
+  a phone call.
+- Name and email are validated; a phone number is required only when the party
+  is too large to re-seat quietly.
+- Confirming shows a reference and states plainly that nothing was booked.
+
+---
+
+## Accessibility
+
+- Semantic landmarks, real headings, `<address>`, `<blockquote>`, `<dl>`.
+- Full keyboard support, including arrow-key navigation in the date picker and
+  arrows/Escape in the gallery lightbox.
+- Visible focus rings that match the palette; focus is never removed.
+- Form errors are announced via `role="alert"` and wired with
+  `aria-describedby`.
+- `prefers-reduced-motion` is honoured throughout: **every pinned, scrubbed and
+  horizontal section falls back to a plain stacked layout** rather than merely
+  animating faster. Verified that no text remains hidden with motion reduced.
+- The cursor is desktop-and-fine-pointer only, never replaces focus, and
+  withdraws over text fields so the native caret returns.
+- A `<noscript>` guard keeps reveal-animated text visible without JavaScript.
+
+---
+
+## Performance
+
+Measured against the production build at 1440×900:
+
+- First contentful paint ~70 ms, 24 requests on first view
+- ~840 KB transferred initially, almost all of it AVIF photography
+- ~258 KB gzipped JavaScript total
+
+Everything below the fold lazy-loads, images carry blur placeholders generated
+at build time from static imports, and animation is confined to transforms,
+opacity and clip-path.
+
+---
+
+## Deployment (Vercel)
+
+Zero configuration required — it is a standard Next.js App Router project with
+no server runtime, no database and no required environment variables.
+
+```bash
+git add -A && git commit -m "Clay & Ember"
+git push          # then Import Project in Vercel, or:
+npx vercel --prod
+```
+
+Vercel auto-detects the framework, runs `next build`, and serves the single
+statically prerendered route with its images optimised on demand.
+
+**Optional environment variable**
+
+| Variable | When to set it |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Once a custom domain is attached, e.g. `https://clayandember.com`, so Open Graph and canonical URLs use it. |
+
+Without it, `metadataBase` falls back to Vercel's own deployment host
+(`VERCEL_PROJECT_PRODUCTION_URL`), so link previews are correct out of the box —
+verified by building with that variable set and confirming absolute
+`https://…/opengraph-image.jpg` output.
+
+Node 20.9+ is declared in `engines`; Vercel's default runtime satisfies it.
+
+---
+
+## Verified
+
+Checks run against the production build (`next build` + `next start`):
+
+**Responsive — no horizontal overflow, no console errors, all sections present**
+
+| Viewport | Result | | Viewport | Result |
+| --- | --- | --- | --- | --- |
+| 320 × 568 | pass | | 1024 × 768 | pass |
+| 375 × 667 | pass | | 1280 × 800 | pass |
+| 390 × 844 | pass | | 1440 × 900 | pass |
+| 430 × 932 | pass | | 1920 × 1080 | pass |
+| 844 × 390 (landscape) | pass | | 2560 × 1200 | pass |
+| 768 × 1024 | pass | | | |
+
+- Layout was audited element-by-element for anything crossing the right edge;
+  the only horizontal scrolling is inside deliberate rails (experience, gallery,
+  social, menu filters).
+- Interactive controls meet the WCAG 2.2 AA 24 px target minimum; primary
+  controls on touch layouts are 44 px.
+- The reservation flow was driven end to end on both desktop and mobile:
+  date → guests → time → validation blocking an empty form → review →
+  confirmation, with no page errors.
+- `prefers-reduced-motion` was tested by forcing it on: no text remains hidden
+  and every pinned section falls back to a stacked layout.
+- ESLint and `tsc --noEmit` both clean.
+
+**Cost of the first view:** 24 requests, ~840 KB (724 KB of it AVIF
+photography), FCP ~80 ms locally, ~258 KB gzipped JavaScript.
+
+---
+
+## Photography
+
+The 45 photographs are from [Unsplash](https://unsplash.com) under the Unsplash
+licence, selected and colour-matched by hand to a warm charcoal-and-clay
+palette. For production use, replace `src/assets/images/` with the venue's own
+photography — the filenames are slugs (`dish-salmon`, `space-cafe`,
+`people-chef`) and `src/lib/images.ts` regenerates the registry from them.

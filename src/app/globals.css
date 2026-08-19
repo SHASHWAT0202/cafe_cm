@@ -1,26 +1,235 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================
+   CLAY & EMBER — Design tokens
+   A warm, tactile, editorial system. Clay, ash, ember, linen.
+   ============================================================ */
+
+@theme {
+  /* Surfaces — warm blacks, never pure #000 */
+  --color-ink: #14100d;
+  --color-ink-soft: #1c1713;
+  --color-soot: #272019;
+  --color-ash: #3b322a;
+
+  /* Papers — warm creams, never pure #fff */
+  --color-paper: #faf6ef;
+  --color-cream: #f2eade;
+  --color-linen: #e7dccb;
+  --color-sand: #d8c9b2;
+
+  /* Mid-tones */
+  --color-stone: #b3a693;
+  --color-mute: #8a7e6e;
+
+  /* Accents — earth pigment, used sparingly */
+  --color-ember: #b4552c;
+  --color-ember-soft: #c87b4f;
+  --color-clay: #9a6a4f;
+  --color-sage: #6c7358;
+
+  /* Typography */
+  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-mono-jb), ui-monospace, "SF Mono", monospace;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+
+  /* Editorial rhythm */
+  --gutter: clamp(1.25rem, 5vw, 5.5rem);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ============================================================
+   Base
+   ============================================================ */
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background-color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--color-ember);
+    color: var(--color-paper);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 300;
+    letter-spacing: -0.025em;
+    line-height: 0.92;
+    text-wrap: balance;
+  }
+
+  /* Focus: visible, on-brand, never removed */
+  :focus-visible {
+    outline: 2px solid var(--color-ember-soft);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  button, a {
+    cursor: pointer;
+  }
+
+  input, textarea, select, button {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Native controls tinted to brand */
+  input[type="date"] { color-scheme: dark; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ============================================================
+   Lenis smooth scroll
+   ============================================================ */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ============================================================
+   Utilities
+   ============================================================ */
+
+@utility container-edge {
+  padding-inline: var(--gutter);
+}
+
+/* Eyebrow / metadata label — architectural, wide-tracked */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: clamp(0.625rem, 0.72vw, 0.6875rem);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  line-height: 1;
+  font-weight: 400;
+}
+
+/* Fluid display sizes */
+@utility text-display-xl {
+  font-size: clamp(3.25rem, 12.5vw, 13rem);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+}
+@utility text-display-lg {
+  font-size: clamp(2.5rem, 8vw, 7.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+}
+@utility text-display-md {
+  font-size: clamp(2rem, 5.2vw, 4.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+}
+@utility text-display-sm {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+/* Hairline rules that match the paper tone */
+@utility rule-ink {
+  border-color: color-mix(in oklab, var(--color-cream) 14%, transparent);
+}
+
+/* Grain overlay — a film emulsion, not a gradient */
+@utility grain {
+  position: relative;
+}
+
+/* ============================================================
+   Components / one-off primitives
+   ============================================================ */
+
+.grain-layer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+  mix-blend-mode: overlay;
+  background-image: var(--grain-url);
+  background-size: 180px 180px;
+  z-index: 2;
+}
+
+/* Reveal masks used by GSAP + CSS fallback */
+.reveal-mask {
+  clip-path: inset(0 0 100% 0);
+}
+
+/* When JS/GSAP is unavailable, never hide content */
+.no-js .reveal-mask {
+  clip-path: none;
+}
+
+/* Hide scrollbar on horizontal rails while keeping keyboard scroll */
+.rail-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom cursor hides the native one only on precise pointers */
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+
+  /* Typing needs a caret. The mark hides itself over these instead. */
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea,
+  html.has-custom-cursor select {
+    cursor: auto !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ============================================================
+   Reduced motion — respect it completely
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal-mask {
+    clip-path: none !important;
+  }
 }
